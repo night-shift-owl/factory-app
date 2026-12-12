@@ -130,7 +130,8 @@ def main():
         rid, agent, status, started, finished, ref, pid, ident, title, model, err = (row + [""] * 11)[:11]
         f = BASE / ref
         if not f.exists(): continue
-        proj = projects.get(pid) or by_issue.get(ident) or "_unassigned"
+        proj = projects.get(pid) or by_issue.get(ident)
+        if not proj: continue   # a run of no known project (cancelled tests, deleted projects): never written into the hub
         out = RUNS / proj / "transcripts" / f"{started[:10]}-{agent or 'agent'}-{rid[:8]}.md"
         done = status in ("succeeded", "failed", "cancelled", "timed_out")
         if done and out.exists() and out.stat().st_mtime >= f.stat().st_mtime and "- run id:" in out.read_text(errors="replace")[:600]: continue
