@@ -22,4 +22,5 @@ if gh_ diff --cached --quiet; then echo "hub: nothing new to commit"
 else gh_ commit -q -m "$msg" -m "project $project at $psha"; echo "hub: committed $(gh_ rev-parse --short HEAD) $msg"; fi
 
 pp=$(push_branch gp); hp=$(push_branch gh_)
+python3 "$(dirname "$0")/umbrella-sync.py" 2>/dev/null || true   # keep night-shift-owl/night-shift on the latest main
 echo "RESULT branch=$pb project=$psha pushed:$pp hub=$(gh_ rev-parse --short HEAD) pushed:$hp"
