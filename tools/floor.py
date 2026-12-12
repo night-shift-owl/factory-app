@@ -82,7 +82,8 @@ def _post(event, dry=False):
         log(f"(not posted: {'dry run' if dry else 'FACTORY_FLOOR_URL or FACTORY_FLOOR_TOKEN not set'}) {body[:600]}"); return ("skipped", "not configured" if not dry else "dry run")
     try:
         req = urllib.request.Request(url, data=body.encode(), method="POST",
-                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
+                                              "User-Agent": "night-shift-factory/1.0 (+https://github.com/night-shift-owl/night-shift)"})   # Cloudflare blocks Python-urllib (403, error 1010)
         with LOCK, urllib.request.urlopen(req, timeout=5) as r:
             ans = r.read(2000).decode(errors="replace")
             log(f"{event['type']} -> {r.status} {ans[:300]}")
