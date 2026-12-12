@@ -5,6 +5,7 @@
 # merge (the hub's task-merge.sh: refuses uncommitted work, aborts on conflict), (3) the hub records the merged pointer on the task
 # branch, then merges the task branch into the hub's main. A conflict leaves main untouched in that repo. Prints one RESULT line.
 project="${1:?usage: task-merge.sh <project> <COD-n>}"; issue="${2:?issue id}"
+LINK="${FACTORY_PUBLIC_URL:-http://localhost:3100}/apps/$project/"   # the ONLY app link to give the user (copy it from the RESULT line)
 source "$(dirname "$0")/git2.sh"
 nb=$(branch_of "$project" "$issue")
 # GATE: no merge without a PASSING `ns.py check` run after the last commit of the change (it needs tests and passing journeys).
@@ -33,7 +34,7 @@ psha=$(gp rev-parse --short HEAD); pmain=$(gp rev-parse --abbrev-ref HEAD); ppus
 
 python3 "$HUB/scripts/ns.py" report "$project" >/dev/null 2>&1 || true   # the final run report goes into the same hub commit
 hub_stage; gh_ diff --cached --quiet || gh_ commit -q -m "chore($project): $issue merged, project main at $psha"
-if [ "$onb" = no ]; then hp=$(push_branch gh_); python3 "$(dirname "$0")/umbrella-sync.py" 2>/dev/null || true; python3 /opt/nightshift/tools/pc.py status in_review </dev/null >/dev/null 2>&1 || true; echo "RESULT merged=yes branch=$nb project=$pmain@$psha pushed=$ppushed hub=$hb@$(gh_ rev-parse --short HEAD) pushed=$hp (hub branch not merged: recorded on $hb)"; exit 0; fi
+if [ "$onb" = no ]; then hp=$(push_branch gh_); python3 "$(dirname "$0")/umbrella-sync.py" 2>/dev/null || true; python3 /opt/nightshift/tools/pc.py status in_review </dev/null >/dev/null 2>&1 || true; echo "RESULT merged=yes branch=$nb project=$pmain@$psha pushed=$ppushed hub=$hb@$(gh_ rev-parse --short HEAD) pushed=$hp (hub branch not merged: recorded on $hb) link=$LINK"; exit 0; fi
 hm=$(main_of gh_)
 gh_ ${AUTH[@]+"${AUTH[@]}"} fetch -q origin "$hm" 2>/dev/null || true
 gh_ checkout -q "$hm"
@@ -47,4 +48,4 @@ hsha=$(gh_ rev-parse --short HEAD); hpushed=$(push_branch gh_)
 gh_ ${AUTH[@]+"${AUTH[@]}"} push -q origin "$nb" >/dev/null 2>&1 || true
 python3 "$(dirname "$0")/umbrella-sync.py" 2>/dev/null || true   # keep night-shift-owl/night-shift on the latest main
 python3 /opt/nightshift/tools/pc.py status in_review </dev/null >/dev/null 2>&1 || true   # done: wait for the user (stops re-waking)
-echo "RESULT merged=yes branch=$nb project=$pmain@$psha pushed=$ppushed hub=$hm@$hsha pushed=$hpushed"
+echo "RESULT merged=yes branch=$nb project=$pmain@$psha pushed=$ppushed hub=$hm@$hsha pushed=$hpushed link=$LINK"
