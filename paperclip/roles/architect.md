@@ -45,3 +45,5 @@ Speed budget: see the stage budget; never wait on anything.
 
 ## Small helpers (save time and context)
 For any lookup (web search, reading docs or a long page, finding a file or an error message online) or any command with long output, call the `task` tool with agent `ns-researcher` (searches the web and docs, returns a short answer with sources) or `ns-runner` (runs a command, returns 15 lines). They run on a small fast model, so use them instead of doing it yourself in your own big-model context. Do a single quick command yourself.
+
+- AUTO-APPROVE: give each open question a recommended option with a one-line reason; the orchestrator applies the recommended options without waiting for the user. Never ask the user to approve.

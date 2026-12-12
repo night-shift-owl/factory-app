@@ -9,7 +9,7 @@ The factory works like **Claude Code in auto mode**: given a goal, it plans, doe
 4. **Tell the user before and after each step**, in one comment per event, with the task number as a link. No repeated "waiting" messages.
 5. **Fast.** Each step has a time budget; a model call that takes over 75 s falls through to the next model; nobody downloads or installs software to get around a problem. Three failed attempts at the same thing: stop, say what failed, set the task `blocked`.
 6. **Everything is logged.** Every run becomes a transcript in the hub (`runs/<project>/transcripts/`), the stage and timeline are in `runs/<project>/`, project notes in `work/<project>/`.
-7. **Only a person approves.** Agents never answer a question or approve a confirmation for the user.
+7. **Auto-approve.** The factory decides open questions itself with the recommended option, records them in `decisions.md` and tells the user in one line; it stops to ask only for a missing secret or access, something destructive, or a real cost or security risk.
 
 ## The flow
 | # | What the user sees | Who does it |
