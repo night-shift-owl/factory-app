@@ -116,7 +116,7 @@ def route(name, port, on):
             f"\tredir /apps/{name} /apps/{name}/ 308\n\thandle_path /apps/{name}/* {{\n\t\treverse_proxy {name}-web:{port}\n\t}}\n"
             # Apps that use root-absolute URLs (/style.css, /api/x) would hit Paperclip instead: anything requested FROM the app's page
             # (its Referer) goes back to the app. Placed after the /apps/<name>/ rule, which therefore still wins for prefixed paths.
-            f"\t@from_{name.replace('-', '_')} header_regexp ref Referer ^https?://[^/]+/apps/{name}/\n\thandle @from_{name.replace('-', '_')} {{\n\t\treverse_proxy {name}-web:{port}\n\t}}\n")
+            f"\t@from_{name.replace('-', '_')} header_regexp ref Referer ^https?://[^/]+/apps/{name}([/?#]|$)\n\thandle @from_{name.replace('-', '_')} {{\n\t\treverse_proxy {name}-web:{port}\n\t}}\n")
     elif os.path.exists(p):
         os.remove(p)
     caddy_reload()
