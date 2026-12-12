@@ -31,6 +31,9 @@ PUBLIC = os.environ.get("FACTORY_PUBLIC_URL", "http://localhost:3100").rstrip("/
 # Our factory's steps, in order (the hub's ns.py stages, plus fork and review). Shown on the big screen as "build 6/10".
 STAGES = ["fork", "understand", "run", "requirements", "design", "tests", "build", "verify", "review", "ship"]
 HEARTBEAT_S, POLL_S = 60, 15
+# The agent working right now says where the task is (the stage file is updated less often)
+AGENT_STAGE = {"architect": "understand", "devops": "run", "product-manager": "requirements", "ux-designer": "design",
+               "tester": "tests", "builder": "build", "reviewer": "review"}
 LAST_SENT = {"at": 0.0, "status": None}   # when the last message actually reached the server (any type)
 LOCK = threading.Lock()
 
@@ -150,6 +153,10 @@ def build(task):
     answered = psql("paperclip", f"select count(*) from issue_thread_interactions where issue_id={q(tid)} and resolved_by_user_id is not null")
     n_answers = int(answered[0][0]) if answered and answered[0][0].isdigit() else 0
 
+    working = [n for n in on_task if n in AGENT_STAGE]
+    if working:
+        stage = AGENT_STAGE[working[0]]
+        if stage == "tests" and project and git(project, "log", "-1", "--format=%s").lower().startswith(("feat", "fix")): stage = "verify"
     merged = last_merge_epoch(project, ident)
     # done = the factory merged this task's change into the fork's main after the user's last request, and nothing runs on it now
     done = bool(merged) and merged >= last_user_epoch and not on_task and task["status"] not in ("todo", "in_progress")

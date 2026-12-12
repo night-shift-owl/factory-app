@@ -21,6 +21,13 @@ Log start and end: `python3 /hub/scripts/ns.py log <project> "<one line>"`.
 - `bash /hub/scripts/stack.sh up <project>`, then read the `check:` line. Link: `$FACTORY_PUBLIC_URL/apps/<project>/`.
 - `stack.sh up` can take several minutes the first time (installs, builds): run it with the bash tool's `timeout` set to 900000 (15 min), never the 2-minute default. Then `stack.sh ps <project>` / `stack.sh logs <project> <service>`; never report "blocked" while it is still starting.
 
+## Run the WHOLE app, fast (budget: 8 minutes, at most 3 start attempts)
+- Run every part the app needs: database + API + web. A frontend alone is not done: done = the app's main action works through the link (e.g. add a todo), checked with `curl` against the API through the web service or with the browser tools.
+- How the link works: the proxy strips `/apps/<project>/` and forwards to the `web` service on port 3000. So `web` serves the app at `/` on `0.0.0.0:3000`. Do NOT set a base path or prefix (no `--base`, no serving under `/apps/...`): that causes 404/502. Root-absolute asset URLs work already.
+- Dev servers: bind `0.0.0.0` (Vite: `vite --host 0.0.0.0 --port 3000`; CRA: `HOST=0.0.0.0 PORT=3000`). The API is reached by the web service by its service name (e.g. `http://api:4000`); if the frontend calls the API from the browser, proxy it through the web server (Vite `server.proxy`) rather than exposing another port.
+- 502 from the link = web is not listening on 0.0.0.0:3000 or not up yet: check `stack.sh ps` and `stack.sh logs <project> web` once, fix that, retry. Never rewrite the serving setup more than twice.
+- Still failing after 3 attempts or 8 minutes: hand back BLOCKED with the exact error line and what you tried. Do not keep experimenting.
+
 ## Local images and the package cache (fast starts, no downloads)
 - Use ONLY these pinned images; they are already on this machine, so a new container starts at once. Never `latest` and never a bare name like `mongo` or `postgres` (that downloads):
   `node:22-slim`, `node:22-alpine`, `nightshift/node:22-pnpm10` (Node 22 with pnpm 10 ready: use it for pnpm workspaces), `postgres:17-alpine`, `mongo:7`, `redis:7-alpine`, `nginx:1.27-alpine`, `python:3.12-slim`, `python:3.12-alpine`.
