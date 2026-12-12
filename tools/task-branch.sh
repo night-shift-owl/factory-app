@@ -11,6 +11,7 @@ nb=$(branch_of "$project" "$issue")
 hm=$(main_of gh_); [ -n "$hm" ] || { echo "cannot tell the hub's main branch"; exit 1; }
 gh_ ${AUTH[@]+"${AUTH[@]}"} fetch -q origin "$hm" 2>/dev/null || true
 cur=$(gh_ rev-parse --abbrev-ref HEAD)
+case "$cur" in night-shift/*) [ "$cur" != "$nb" ] && bash "$(dirname "$0")/hub-main.sh" >/dev/null && cur=$(gh_ rev-parse --abbrev-ref HEAD);; esac   # another task's branch: park it
 if [ "$cur" != "$nb" ]; then
   if gh_ show-ref -q --verify "refs/heads/$nb"; then gh_ checkout -q "$nb"
   else
