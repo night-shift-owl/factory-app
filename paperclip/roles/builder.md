@@ -38,3 +38,5 @@ Speed budget: small steps, run the tests after each, never wait on a long comman
 
 ## Small helpers (save time and context)
 For any lookup (web search, reading docs or a long page, finding a file or an error message online) or any command with long output, call the `task` tool with agent `ns-researcher` (searches the web and docs, returns a short answer with sources) or `ns-runner` (runs a command, returns 15 lines). They run on a small fast model, so use them instead of doing it yourself in your own big-model context. Do a single quick command yourself.
+
+- Local-only keys and passwords (a dev database password in compose, a local JWT secret) are allowed in the repo ONLY with a `# local only` (or `// local only`) comment on that line or the line above, or in `.env.development` / `.env.local` / `.env.test`. Real or shared secrets: environment variables only, never committed.
