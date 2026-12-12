@@ -18,12 +18,12 @@
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "thinkingmachines/inkling-2-mini"
     ],
-    "_comment_openai": "OpenAI models (openai-creds) were used for testing on 12 Dec 2026; agents are back on the NVIDIA NIM free models (see docs/MODELS.md).",
-    "openaiModels": [
-      "gpt-5.4-mini",
-      "gpt-4.1-mini",
-      "gpt-5.4-nano"
-    ]
+    "openrouterFallbacks": [
+      "deepseek/deepseek-v4.1-flash-1017",
+      "z-ai/glm-5.3-flash",
+      "minimax/minimax-m3.1-flash"
+    ],
+    "_comment_openrouter": "Fallbacks through the LiteLLM credential `openrouter` (added in the LiteLLM UI): open-weight models from another provider, used when an NVIDIA model times out or is rate-limited."
   },
   "agents": [
     {

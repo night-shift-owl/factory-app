@@ -106,6 +106,27 @@
             "context": 128000,
             "output": 16000
           }
+        },
+        "openrouter/deepseek/deepseek-v4.1-flash-1017": {
+          "name": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "openrouter/minimax/minimax-m3.1-flash": {
+          "name": "openrouter/minimax/minimax-m3.1-flash",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "openrouter/z-ai/glm-5.3-flash": {
+          "name": "openrouter/z-ai/glm-5.3-flash",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
         }
       }
     }
