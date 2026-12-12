@@ -26,7 +26,8 @@ from pathlib import Path
 HUB = Path(os.environ.get("HUB", "/hub"))
 RUNS = Path(os.environ.get("RUNS_DIR", str(HUB / "runs")))
 STATE = RUNS / "_floor" / "state.json"
-EVENTS = RUNS / "_floor" / "events.jsonl"   # every message sent and the answer received (never the token): the hub's record
+EVENTS = RUNS / "_floor" / "events.jsonl"
+ARM_FILE = RUNS / "_floor" / "ARMED"   # reporting is ON only while this file exists; it holds the epoch from which tasks count   # every message sent and the answer received (never the token): the hub's record
 PUBLIC = os.environ.get("FACTORY_PUBLIC_URL", "http://localhost:3100").rstrip("/")
 # Our factory's steps, in order (the hub's ns.py stages, plus fork and review). Shown on the big screen as "build 6/10".
 STAGES = ["fork", "understand", "run", "requirements", "design", "tests", "build", "verify", "review", "ship"]
@@ -40,6 +41,13 @@ LOCK = threading.Lock()
 
 def log(msg):
     print(f"{dt.datetime.now(dt.timezone.utc):%H:%M:%S} {msg}", flush=True)
+
+
+def armed_at():
+    """The switch: None = reporting off (nothing is sent). Turned on by the setup skill at the hand-off to the factory:
+    `date +%s > factory-hub/runs/_floor/ARMED`; off: delete the file."""
+    try: return int(ARM_FILE.read_text().strip() or 0) or int(ARM_FILE.stat().st_mtime)
+    except Exception: return None
 
 
 def endpoint():
@@ -222,8 +230,9 @@ def build(task):
 def tick(state, force_heartbeat, dry=False):
     # Armed = the moment the URL and token were first present. Tasks created before that (old test tasks) are never reported,
     # so the real screen never gets a "done" for a task that is not the competition's (the first done is the finish time).
-    if not state.get("armed_at") and endpoint() and os.environ.get("FACTORY_FLOOR_TOKEN"):
-        state["armed_at"] = int(os.environ.get("FACTORY_FLOOR_SINCE_EPOCH") or time.time()); log(f"armed: tasks created from now on are reported")
+    a = armed_at()
+    if a is None: return state                      # switched off: send nothing at all
+    if state.get("armed_at") != a: state["armed_at"] = a; log(f"armed: tasks created since {a} are reported")
     task = current_task()
     if task and task["created_epoch"] < int(state.get("armed_at") or time.time()): task = None
     if not task:
@@ -261,7 +270,7 @@ def scheduler():
     while True:
         time.sleep(1)
         try:
-            if not (endpoint() and os.environ.get("FACTORY_FLOOR_TOKEN")): continue   # not configured yet: nothing to send
+            if not (endpoint() and os.environ.get("FACTORY_FLOOR_TOKEN")) or armed_at() is None: continue   # off or not configured
             if time.time() - LAST_SENT["at"] >= HEARTBEAT_S + 1:
                 ev = {"type": "heartbeat"}
                 if LAST_SENT["status"] == "done": ev["status"] = "done"
