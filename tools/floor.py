@@ -60,7 +60,7 @@ def post(event, dry=False):
     """Send one event. Never raises. Returns the HTTP status (or an error string). Every attempt is recorded in the hub."""
     t0 = time.time(); res = _post(event, dry)
     status, answer = res if isinstance(res, tuple) else (res, "")
-    if status != "skipped" or dry is False: record(event, status, answer, int((time.time() - t0) * 1000))
+    if status != "skipped": record(event, status, answer, int((time.time() - t0) * 1000))   # only real attempts (not "not configured")
     return status
 
 

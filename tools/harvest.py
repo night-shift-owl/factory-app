@@ -27,8 +27,23 @@ PATTERNS = [
 ]
 
 
+# Client and company names never go into the (public) hub. The names come from the private .env (SCRUB_NAMES, comma separated),
+# so this public code does not contain them. For each name: its npm scope, sites, e-mails, then the bare word.
+SCRUB = []
+for _w in [w.strip() for w in os.environ.get("SCRUB_NAMES", "").split(",") if w.strip()]:
+    _e = re.escape(_w)
+    SCRUB += [(re.compile(a, re.I), b) for a, b in [
+        (rf"standards/packs/{_e}", "standards/packs/house"), (rf"https?://potato\.{_e}\.org", "$POTATO_BASE_URL"),
+        (rf"@{_e}-ai/", "$SUNSET_SCOPE/"), (rf"@{_e}-ai", "$SUNSET_SCOPE"), (rf"{_e}-ai", "ui-org"),
+        (rf"[A-Za-z0-9._%+-]+@{_e}\.(com|org|in)", "person@example.com"), (rf"https?://[a-z0-9.-]*\.?{_e}\.(org|com|in)", "https://app.example.org"),
+        (rf"Login with {_e}", "Login with Potato"), (rf"\b{_e}\b", "the company")]]
+for _v in (os.environ.get("SUNSET_SCOPE"), os.environ.get("POTATO_BASE_URL")):
+    if _v: SCRUB.insert(0, (re.compile(re.escape(_v)), "$SUNSET_SCOPE" if _v.startswith("@") else "$POTATO_BASE_URL"))
+
+
 def redact(s):
     s = str(s)
+    for p, r in SCRUB: s = p.sub(r, s)
     for v in SECRET_ENV: s = s.replace(v, "***")
     for p in PATTERNS:
         s = p.sub(lambda m: (m.group(1) if m.lastindex and m.lastindex >= 1 else "") + "***" + (m.group(2) if m.lastindex and m.lastindex >= 2 else ""), s)

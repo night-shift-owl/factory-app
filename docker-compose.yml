@@ -240,6 +240,9 @@ services:
       STATUS_URL: ${STATUS_URL:-}
       STATUS_FORMAT: ${STATUS_FORMAT:-text}
       STATUS_INTERVAL: ${STATUS_INTERVAL:-60}
+      SCRUB_NAMES: ${SCRUB_NAMES:-}          # private: names that never go into the public hub (transcripts are scrubbed)
+      SUNSET_SCOPE: ${SUNSET_SCOPE:-}
+      POTATO_BASE_URL: ${POTATO_BASE_URL:-}
     volumes:
       - ${HUB_DIR:-../factory-hub}:/hub:ro
       - ${HUB_DIR:-../factory-hub}/runs:/runs
