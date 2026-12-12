@@ -2,7 +2,7 @@
 
 All models are called through LiteLLM (`http://litellm:4000`), never directly. Paperclip shows them as `litellm/<model>`.
 
-**Now (testing, since 12 Dec 2026):** OpenAI models through the LiteLLM credential `openai-creds`, added in the LiteLLM UI.
+**Now (since 12 Dec 2026, afternoon): back on the NVIDIA NIM free models** (right-hand column). OpenAI (`openai-creds`) was used for testing earlier that day.
 We switched because the NVIDIA NIM free models made agent runs slow.
 
 **Later:** switch back to the NVIDIA NIM free models, through the LiteLLM credential `nvidia-nim`.
