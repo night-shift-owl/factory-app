@@ -7,6 +7,17 @@
 project="${1:?usage: task-merge.sh <project> <COD-n>}"; issue="${2:?issue id}"
 source "$(dirname "$0")/git2.sh"
 nb=$(branch_of "$project" "$issue")
+# GATE: no merge without a PASSING `ns.py check` run after the last commit of the change (it needs tests and passing journeys).
+gate=$(python3 - "$HUB/runs/$project/checks.json" "$(gp log -1 --format=%ct 2>/dev/null || echo 0)" <<'PY'
+import json, sys, datetime as dt
+try: d = json.load(open(sys.argv[1]))
+except Exception: print("no ns.py check has run for this project"); sys.exit()
+t = dt.datetime.fromisoformat(d.get("time", "1970-01-01T00:00:00+00:00").replace("Z", "+00:00")).timestamp()
+if not d.get("ok"): print("the last ns.py check FAILED: " + "; ".join(i["name"] for i in d.get("items", []) if not i.get("ok")))
+elif t < int(sys.argv[2]): print("the last passing ns.py check is older than the last commit: run it again")
+PY
+)
+if [ -n "$gate" ]; then echo "MERGE REFUSED: $gate. Hand it back (tester writes the tests, builder fixes), then run ns.py check until it prints CHECKS PASSED."; echo "RESULT merged=no reason=check"; exit 4; fi
 hb=$(gh_ rev-parse --abbrev-ref HEAD)
 onb=yes
 if [ "$hb" != "$nb" ]; then   # try to get back on the task branch; if git refuses, merge the fork anyway and record on the current hub branch
