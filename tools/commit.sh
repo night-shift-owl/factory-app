@@ -10,7 +10,7 @@ pb=$(gp rev-parse --abbrev-ref HEAD); hb=$(gh_ rev-parse --abbrev-ref HEAD)
 case "$pb" in night-shift/*) ;; *) echo "the project is on '$pb', not a task branch: run task-branch.sh first"; exit 1;; esac
 if [ "$pb" != "$hb" ]; then   # the hub was moved off this task's branch: go back to it (uncommitted hub files come along)
   if gh_ show-ref -q --verify "refs/heads/$pb" && gh_ checkout -q "$pb"; then echo "hub: was on $hb, back on $pb"; hb=$pb
-  else echo "branch mismatch: project on $pb, hub on $hb. Run task-branch.sh <project> <COD-n> again."; exit 1; fi
+  else echo "warning: hub stays on $hb (could not switch to $pb); the hub commit goes there"; fi
 fi
 
 gp add -A
