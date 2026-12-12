@@ -114,8 +114,8 @@ def current_task():
                 "from issues i where i.parent_id is null and i.hidden_at is null order by 7 desc limit 10")
     if not rows: rows = psql("paperclip", "select i.id, i.identifier, i.title, i.status, '', extract(epoch from i.created_at)::bigint, extract(epoch from i.updated_at)::bigint "
                              "from issues i where i.parent_id is null order by 7 desc limit 10")
-    open_ = [r for r in rows if r[3] not in ("done", "cancelled")]
-    r = (open_ or rows or [None])[0]
+    open_ = [r for r in rows if r[3] not in ("cancelled",)]   # cancelled tasks are never reported; nothing open = idle
+    r = (open_ or [None])[0]
     if not r: return None
     return {"id": r[0], "ident": r[1], "title": r[2], "status": r[3], "created": r[4], "created_epoch": int(r[5] or 0)}
 
