@@ -1,0 +1,9 @@
+# SearXNG for the factory's agents: JSON output on, no rate limiter (internal network only).
+use_default_settings: true
+server:
+  secret_key: "${SEARXNG_SECRET}"
+  limiter: false
+  image_proxy: false
+search:
+  formats: [html, json]
+  safe_search: 0

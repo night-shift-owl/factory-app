@@ -1,0 +1,41 @@
+# Every LLM call in Night Shift lands here. The credential `nvidia-nim` (from NVIDIA_API_KEY in .env, saved by
+# scripts/paperclip-bootstrap.py) gives access to the open NVIDIA NIM models.
+# Models live in LiteLLM's database, not here, so they can be added and edited in the UI
+# (http://localhost:4000/ui -> Models + Endpoints) or with scripts/add-model.sh.
+# Default aliases created at first setup: factory-default, factory-fast, factory-embed.
+model_list: []
+
+litellm_settings:
+  drop_params: true          # free models reject params Claude Code / Codex send
+  request_timeout: 90
+  num_retries: 2
+  cache: false
+
+# A 429 (free-tier rate limit) or an outage on one model moves the call to the next model in its chain, so no agent depends on one
+# model alone. Heavy models fall back to heavy ones, light to light, a different family first. Keep in step with the models added in
+# the UI (a model that is not listed here simply has no fallback). Retries are short: the next model is the retry. Chains start with the
+# FAST models (measured on a real call: ultra 3-6s, super-vl 2s, minimax 2-9s; kimi-k3.1-pro TIMED OUT at 120s x3, mistral-large-4 64s
+# average, step-5-preview 17s: those three are not used by any agent).
+router_settings:
+  timeout: 75               # a model call that takes longer than this is abandoned and the next model in its chain answers
+  num_retries: 1
+  retry_after: 2
+  allowed_fails: 2          # failures per minute before a deployment is put on cooldown
+  cooldown_time: 30         # seconds it is skipped after that
+  fallbacks:
+    - "openai/gpt-5.4-mini": ["openai/gpt-4.1-mini", "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b"]
+    - "openai/gpt-4.1-mini": ["openai/gpt-5.4-mini"]
+    - "openai/gpt-5.4-nano": ["openai/gpt-4.1-mini"]
+    - "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b": ["nvidia_nim/minimaxai/minimax-m3.1-flash", "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b"]
+    - "nvidia_nim/moonshotai/kimi-k3.1-pro": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "nvidia_nim/minimaxai/minimax-m3.1-flash"]
+    - "nvidia_nim/stepfun-ai/step-5-preview": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "nvidia_nim/minimaxai/minimax-m3.1-flash"]
+    - "nvidia_nim/mistralai/mistral-large-4-1t-a52b": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "nvidia_nim/minimaxai/minimax-m3.1-flash"]
+    - "nvidia_nim/minimaxai/minimax-m3.1-flash": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b"]
+    - "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "nvidia_nim/minimaxai/minimax-m3.1-flash", "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b"]
+    - "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b": ["nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia_nim/minimaxai/minimax-m3.1-flash", "nvidia_nim/thinkingmachines/inkling-2-mini"]
+    - "nvidia_nim/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": ["nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia_nim/thinkingmachines/inkling-2-mini"]
+    - "nvidia_nim/thinkingmachines/inkling-2-mini": ["nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia_nim/minimaxai/minimax-m3.1-flash"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # Spend per call/key/team is stored in Postgres and shown in the UI: this is the token tiebreaker data.

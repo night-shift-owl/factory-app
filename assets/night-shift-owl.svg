@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Night Shift owl">
+  <rect width="128" height="128" rx="28" fill="#12122a"/>
+  <circle cx="98" cy="30" r="12" fill="#f5e6a8"/><circle cx="104" cy="26" r="11" fill="#12122a"/>
+  <path d="M34 40 L44 26 L56 38 H72 L84 26 L94 40 V84 C94 100 80 110 64 110 C48 110 34 100 34 84 Z" fill="#8a6d4b"/>
+  <ellipse cx="64" cy="88" rx="20" ry="18" fill="#d9c3a0"/>
+  <circle cx="50" cy="60" r="13" fill="#fff"/><circle cx="78" cy="60" r="13" fill="#fff"/>
+  <circle cx="50" cy="60" r="6" fill="#12122a"/><circle cx="78" cy="60" r="6" fill="#12122a"/>
+  <path d="M64 66 L58 76 H70 Z" fill="#f2a33a"/>
+</svg>

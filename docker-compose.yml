@@ -1,0 +1,287 @@
+# Night Shift 🦉 — factory-app: the infrastructure (this repo). The agents' world is the sibling repo factory-hub (HUB_DIR).
+#   paperclip : the control plane being evaluated (built from a pinned upstream commit)
+#   litellm   : the ONLY path to a model. Paperclip, opencode, Claude Code and every built GenAI app call it.
+#   postgres  : Paperclip + LiteLLM state
+#   searxng   : web search for agents (JSON API at http://searxng:8080/search?q=...&format=json)
+#   caddy     : the single hosted environment — built apps are served at http://<project>.localhost:8080
+name: nightshift
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nightshift
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.sh first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nightshift -d paperclip"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    ports:
+      - "${LITELLM_PORT:-4000}:4000"   # admin UI + spend logs at http://localhost:4000/ui
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run scripts/setup.sh first}
+      DATABASE_URL: postgres://nightshift:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      UI_USERNAME: ${LITELLM_UI_USERNAME:-admin}
+      UI_PASSWORD: ${LITELLM_UI_PASSWORD:-}
+      STORE_MODEL_IN_DB: "True"
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [default, apps]
+
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?run scripts/setup.sh first}
+      SEARXNG_BASE_URL: http://searxng:8080/
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    ports:
+      - "127.0.0.1:${SEARXNG_PORT:-8888}:8080"   # browser access for you; agents use http://searxng:8080
+    networks: [default]
+
+  paperclip:
+    # Pinned to the commit we evaluated. Bump deliberately.
+    # First build is slow (Rust toolchain + full monorepo): expect 10–25 min and ~6 GB.
+    build:
+      context: https://github.com/paperclipai/paperclip.git#${PAPERCLIP_REF:-f95d4415a1a801522004cf0b4fd76f05fb1d1ea0}
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    pids_limit: 2048
+    stop_grace_period: 90s
+    expose:
+      - "3100"                           # published through caddy (host :3100); apps the agent starts use 4100-4199 internally
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3100"
+      SERVE_UI: "true"
+      PAPERCLIP_HOME: /paperclip
+      PATH: /paperclip/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      DATABASE_URL: postgres://nightshift:${POSTGRES_PASSWORD}@postgres:5432/paperclip
+      PAPERCLIP_DEPLOYMENT_MODE: authenticated
+      PAPERCLIP_DEPLOYMENT_EXPOSURE: private
+      # One public address for everything (see docs/next-changes-plan.md 2b). Laptop: http://localhost:3100
+      PAPERCLIP_PUBLIC_URL: ${FACTORY_PUBLIC_URL:-http://localhost:3100}
+      PAPERCLIP_AUTH_BASE_URL_MODE: explicit          # logins are only trusted from the public address
+      PAPERCLIP_AUTH_PUBLIC_BASE_URL: ${FACTORY_PUBLIC_URL:-http://localhost:3100}
+      BETTER_AUTH_TRUSTED_ORIGINS: ${FACTORY_PUBLIC_URL:-http://localhost:3100}
+      FACTORY_PUBLIC_URL: ${FACTORY_PUBLIC_URL:-http://localhost:3100}
+      STACK_RUNNER_URL: http://stack-runner:8090
+      STACK_RUNNER_TOKEN: ${STACK_RUNNER_TOKEN:-}
+      CHECKS_URL: http://checks:8095
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?run scripts/setup.sh first}
+      PAPERCLIP_TOOL_ACTION_SIGNING_SECRET: ${PAPERCLIP_TOOL_ACTION_SIGNING_SECRET:?run scripts/setup.sh first}
+
+      # ── All model traffic goes through LiteLLM. No real provider key is ever given to Paperclip. ──
+      LITELLM_API_KEY: ${AGENT_LITELLM_KEY:-${LITELLM_MASTER_KEY}}
+      ANTHROPIC_BASE_URL: http://litellm:4000        # Claude Code adapter
+      ANTHROPIC_API_KEY: ${AGENT_LITELLM_KEY:-${LITELLM_MASTER_KEY}}
+      ANTHROPIC_AUTH_TOKEN: ${AGENT_LITELLM_KEY:-${LITELLM_MASTER_KEY}}
+      OPENAI_BASE_URL: http://litellm:4000/v1        # Codex adapter
+      OPENAI_API_KEY: ${AGENT_LITELLM_KEY:-${LITELLM_MASTER_KEY}}
+      OPENCODE_CONFIG: /etc/nightshift/opencode.json # opencode adapter → provider "litellm"
+
+
+      # Private npm registry for Sunset UI (npm.therixai.com). Set ONE of these in .env; the agent runs scripts/npm-login.sh.
+      NPM_THERIXAI_TOKEN: ${NPM_THERIXAI_TOKEN:-}
+      SUNSET_SCOPE: ${SUNSET_SCOPE:-}          # npm scope of the Sunset UI package (private value, .env only)
+      POTATO_BASE_URL: ${POTATO_BASE_URL:-}    # Potato login service (private value, .env only)
+      NPM_THERIXAI_PASSWORD: ${NPM_THERIXAI_PASSWORD:-}
+
+      # Potato: access token of a signed-in person, used by scripts/potato-register-app.sh (portal tokens last 7 days)
+      POTATO_ACCESS_TOKEN: ${POTATO_ACCESS_TOKEN:-}
+
+
+      # ── Bot identity for every commit the agents make ──
+      GIT_AUTHOR_NAME: ${GIT_BOT_NAME:-night-shift-owl}
+      GIT_AUTHOR_EMAIL: ${GIT_BOT_EMAIL:-367841454+night-shift-owl@users.noreply.github.com}
+      GIT_COMMITTER_NAME: ${GIT_BOT_NAME:-night-shift-owl}
+      GIT_COMMITTER_EMAIL: ${GIT_BOT_EMAIL:-367841454+night-shift-owl@users.noreply.github.com}
+      GH_TOKEN: ${GITHUB_PAT:-}
+      GITHUB_TOKEN: ${GITHUB_PAT:-}
+    volumes:
+      - paperclip-data:/paperclip
+      - ./paperclip/opencode.json:/etc/nightshift/opencode.json:ro
+      - ./paperclip/opencode-worker.json:/etc/nightshift/opencode-worker.json:ro
+      - ./paperclip/opencode:/etc/nightshift/opencode:ro
+      - ./tools:/opt/nightshift/tools:ro      # pc.py: the one helper agents use to talk to Paperclip
+      # The whole hub (work notes, run trail, standards, tools, project submodules).
+      # Run scripts/hub-setup.sh on the host first. The secrets file is masked inside the container.
+      - ${HUB_DIR:-../factory-hub}:/hub
+      - ./status/template.txt:/etc/nightshift/status-template.txt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      litellm:
+        condition: service_started
+    networks: [default, apps]
+
+  paperclip-setup:                      # one-shot, run on demand: docker compose --profile setup run --rm paperclip-setup
+    profiles: ["setup"]
+    image: python:3.13-alpine
+    command: ["sh", "-c", "apk add --no-cache -q postgresql-client && python3 /app/scripts/paperclip-bootstrap.py"]
+    environment:
+      PAPERCLIP_URL: http://paperclip:3100
+      PAPERCLIP_PUBLIC_URL: ${FACTORY_PUBLIC_URL:-http://localhost:3100}
+      FACTORY_ADMIN_EMAIL: ${FACTORY_ADMIN_EMAIL:-admin@nightshift.local}
+      FACTORY_ADMIN_PASSWORD: ${FACTORY_ADMIN_PASSWORD:-}
+      LITELLM_URL: http://litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      PGHOST: postgres
+      PGUSER: nightshift
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      APP_DIR: /app
+    volumes:
+      - ./:/app:ro
+    depends_on:
+      - paperclip
+      - litellm
+      - postgres
+
+  model-sync:                           # LiteLLM models -> opencode's model list (what Paperclip's agent form shows)
+    image: python:3.13-alpine
+    restart: unless-stopped
+    command: ["python", "-u", "/sync.py"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run scripts/setup.sh first}
+    volumes:
+      - ./paperclip/model-sync.py:/sync.py:ro
+      - ./paperclip/roles_config.py:/roles_config.py:ro
+      - ./paperclip/opencode:/out/opencode
+      - ./paperclip/opencode.json:/out/opencode.json
+      - ./paperclip/opencode-worker.json:/out/opencode-worker.json
+    depends_on:
+      - litellm
+
+  browser-mcp:                          # Playwright MCP for the tester and reviewer: headless Chromium they drive with tools
+    build: ./checks                     # (open a page, click, type, read the page, screenshot). Apps: http://caddy:3100/apps/<name>/
+    restart: unless-stopped
+    shm_size: 1gb
+    command: ["npx", "--no-install", "@playwright/mcp", "--headless", "--isolated", "--browser", "chromium", "--no-sandbox",
+              "--host", "0.0.0.0", "--port", "8931", "--allowed-hosts", "*", "--output-dir", "/runs/_browser"]
+    volumes:
+      - ${HUB_DIR:-../factory-hub}/runs:/runs
+
+  checks:                               # browser test kit: phone + desktop screenshots, console errors, accessibility, speed, e2e journeys
+    build: ./checks
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      FACTORY_PUBLIC_URL: ${FACTORY_PUBLIC_URL:-http://localhost:3100}
+    volumes:
+      - ${HUB_DIR:-../factory-hub}/runs:/runs
+      - ${HUB_DIR:-../factory-hub}/projects:/projects:ro
+    networks: [default]
+
+  hub-sync:                             # commits and pushes what the factory writes into the hub after the agents' own commits
+    build: ./status                     # (transcripts, run trail, Floor events, project pointers): tools/hub_sync.sh, every 2 min, never during a run
+    restart: unless-stopped
+    command: ["sh", "/opt/nightshift/tools/hub_sync.sh"]
+    environment:
+      GITHUB_PAT: ${GITHUB_PAT:-}
+      GIT_BOT_NAME: ${GIT_BOT_NAME:-}
+      GIT_BOT_EMAIL: ${GIT_BOT_EMAIL:-}
+      PGHOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      HUB_SYNC_INTERVAL: ${HUB_SYNC_INTERVAL:-120}
+    volumes:
+      - ${HUB_DIR:-../factory-hub}:/hub
+      - ./tools:/opt/nightshift/tools:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [default]
+
+  floor-reporter:                       # Factory Floor (buildathon big screen): pipeline at a new task, heartbeat every 60 s, done after the merge
+    build: ./status                     # a plain timer process, never an agent; see tools/floor.py and README.md
+    restart: unless-stopped
+    command: ["python3", "-u", "/opt/nightshift/tools/floor.py"]
+    environment:
+      FACTORY_FLOOR_URL: ${FACTORY_FLOOR_URL:-}
+      FACTORY_FLOOR_TOKEN: ${FACTORY_FLOOR_TOKEN:-}
+      FACTORY_PUBLIC_URL: ${FACTORY_PUBLIC_URL:-http://localhost:3100}
+      HUB: /hub
+      RUNS_DIR: /runs
+      PGHOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ${HUB_DIR:-../factory-hub}:/hub:ro
+      - ${HUB_DIR:-../factory-hub}/runs:/runs
+      - ./tools:/opt/nightshift/tools:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [default]
+
+  status-reporter:                      # builds the status report from real numbers every STATUS_INTERVAL s, POSTs it to STATUS_URL, writes runs/status/
+    build: ./status
+    restart: unless-stopped
+    environment:
+      HUB_DIR: /hub
+      RUNS_DIR: /runs
+      PGHOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      LITELLM_URL: http://litellm:4000
+      STATUS_URL: ${STATUS_URL:-}
+      STATUS_FORMAT: ${STATUS_FORMAT:-text}
+      STATUS_INTERVAL: ${STATUS_INTERVAL:-60}
+    volumes:
+      - ${HUB_DIR:-../factory-hub}:/hub:ro
+      - ${HUB_DIR:-../factory-hub}/runs:/runs
+      - ./status/template.txt:/etc/nightshift/status-template.txt:ro
+      - paperclip-data:/paperclip:ro        # the agents' run logs, copied into the hub as verbose transcripts by tools/harvest.py
+      - ./tools:/opt/nightshift/tools:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [default]
+
+  stack-runner:                         # the only holder of the Docker socket; agents ask it to run THEIR project's stack
+    build: ./stack-runner
+    restart: unless-stopped
+    environment:
+      STACK_RUNNER_TOKEN: ${STACK_RUNNER_TOKEN:?run scripts/setup.sh first}
+      HUB_HOST_PATH: ${HUB_HOST_PATH:?set HUB_HOST_PATH in .env (absolute path of this folder)}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # same absolute path as on the host, so relative bind mounts in project compose files mean the same thing to the daemon
+      - ${HUB_DIR:-../factory-hub}/projects:${HUB_HOST_PATH}/projects
+      - ${HUB_DIR:-../factory-hub}/hosted:${HUB_HOST_PATH}/hosted
+    networks: [default]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${PAPERCLIP_PORT:-3100}:3100"   # Paperclip UI + the apps the agent starts, at /apps/<name>/
+      - "${HOSTED_HTTP_PORT:-8080}:80"
+    volumes:
+      - ${HUB_DIR:-../factory-hub}/hosted/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${HUB_DIR:-../factory-hub}/hosted/caddy:/etc/caddy/apps:ro
+      - ${HUB_DIR:-../factory-hub}/hosted/paths:/etc/caddy/paths:ro
+      - ${HUB_DIR:-../factory-hub}/hosted/status:/srv/status:ro
+      - ${HUB_DIR:-../factory-hub}/runs:/srv/runs:ro
+    networks: [default, apps]
+
+networks:
+  apps:
+    name: ${APPS_NETWORK:-nightshift-apps}   # deployed apps join this network (stack runner, scripts/deploy.sh)
+
+volumes:
+  pgdata:
+  paperclip-data:

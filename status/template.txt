@@ -1,0 +1,1 @@
+task {tasks_done} of {tasks_total} | station {stage} | tests {tests} | commits {commits} | cost ${cost_str} ({tokens} tokens) | human inputs {human_inputs} | stuck on {stuck}

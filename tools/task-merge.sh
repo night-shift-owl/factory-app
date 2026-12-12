@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Finish a change: merge the task branch into main in BOTH repos and push both.
+#   bash /opt/nightshift/tools/task-merge.sh <project> <COD-n>
+# Only after the reviewer approved and `ns.py check` passed. Order: (1) last hub commit on the task branch, (2) project fork
+# merge (the hub's task-merge.sh: refuses uncommitted work, aborts on conflict), (3) the hub records the merged pointer on the task
+# branch, then merges the task branch into the hub's main. A conflict leaves main untouched in that repo. Prints one RESULT line.
+project="${1:?usage: task-merge.sh <project> <COD-n>}"; issue="${2:?issue id}"
+source "$(dirname "$0")/git2.sh"
+nb=$(branch_of "$project" "$issue")
+hb=$(gh_ rev-parse --abbrev-ref HEAD)
+[ "$hb" = "$nb" ] || { gh_ show-ref -q --verify "refs/heads/$nb" && gh_ checkout -q "$nb" || { echo "the hub has no branch $nb: run task-branch.sh first"; exit 1; }; }
+
+hub_stage; gh_ diff --cached --quiet || gh_ commit -q -m "chore($project): $issue trail before merge"
+
+out=$(bash "$HUB/scripts/task-merge.sh" "$project" "$issue" 2>&1) || { echo "$out"; echo "RESULT merged=no repo=project (hub not merged either)"; exit 2; }
+echo "$out" | grep -v '^RESULT' || true
+psha=$(gp rev-parse --short HEAD); pmain=$(gp rev-parse --abbrev-ref HEAD); ppushed=$(echo "$out" | sed -n 's/.*pushed=\([a-z]*\).*/\1/p')
+
+hub_stage; gh_ diff --cached --quiet || gh_ commit -q -m "chore($project): $issue merged, project main at $psha"
+hm=$(main_of gh_)
+gh_ ${AUTH[@]+"${AUTH[@]}"} fetch -q origin "$hm" 2>/dev/null || true
+gh_ checkout -q "$hm"
+gh_ merge -q --ff-only "origin/$hm" 2>/dev/null || true
+if ! gh_ merge -q --no-ff -m "merge($issue): $nb into $hm" "$nb" 2>/tmp/hub-merge.txt; then
+  gh_ merge --abort 2>/dev/null || true; gh_ checkout -q "$nb"
+  echo "HUB MERGE CONFLICT: the hub's $hm is untouched, still on $nb."; head -5 /tmp/hub-merge.txt
+  echo "RESULT merged=project-only project=$psha hub=conflict"; exit 3
+fi
+hsha=$(gh_ rev-parse --short HEAD); hpushed=$(push_branch gh_)
+gh_ ${AUTH[@]+"${AUTH[@]}"} push -q origin "$nb" >/dev/null 2>&1 || true
+echo "RESULT merged=yes branch=$nb project=$pmain@$psha pushed=$ppushed hub=$hm@$hsha pushed=$hpushed"

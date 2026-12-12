@@ -1,0 +1,343 @@
+{
+  "_comment": "Source of truth for the Paperclip company. scripts/paperclip-bootstrap.py creates or updates everything below; edit here, then re-run it. adapter.cwd is the adapter working directory fallback (/hub); adapter.timeoutSec is the run timeout in seconds (0 = unlimited). desiredSkills are company skill keys (library: github import of addyosmani/agent-skills, plus the Paperclip core skills); the bootstrap imports missing ones.",
+  "company": {
+    "name": "nightshift",
+    "issuePrefix": "COD"
+  },
+  "litellm": {
+    "credential": "nvidia-nim",
+    "provider": "nvidia_nim",
+    "models": [
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "moonshotai/kimi-k3.1-pro",
+      "mistralai/mistral-large-4-1t-a52b",
+      "stepfun-ai/step-5-preview",
+      "minimaxai/minimax-m3.1-flash",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "thinkingmachines/inkling-2-mini"
+    ],
+    "_comment_openai": "TEMPORARY for testing speed: every agent uses openai/gpt-5.4-mini (fallback openai/gpt-4.1-mini, small calls openai/gpt-5.4-nano) through LiteLLM with the credential openai-creds added in the LiteLLM UI. Switch back to the nvidia_nim models listed below later.",
+    "openaiModels": [
+      "gpt-5.4-mini",
+      "gpt-4.1-mini",
+      "gpt-5.4-nano"
+    ]
+  },
+  "agents": [
+    {
+      "name": "orchestrator",
+      "role": "general",
+      "title": "Orchestrator",
+      "reportsTo": null,
+      "capabilities": null,
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/orchestrator.json",
+      "instructions": "paperclip/agent-instructions.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 20,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 300,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/18ea3815252767a7/planning-and-task-breakdown",
+        "github/1158722119/5c661a9d507527ca/context-engineering",
+        "github/1158722119/0a702be8c5089685/git-workflow-and-versioning"
+      ]
+    },
+    {
+      "name": "product-manager",
+      "role": "engineer",
+      "title": "Product Manager",
+      "reportsTo": "orchestrator",
+      "capabilities": "Requirements, acceptance criteria, open questions",
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/product-manager.json",
+      "instructions": "paperclip/roles/product-manager.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 5,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 420,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/d1020b81f34ac3f0/interview-me",
+        "github/1158722119/d561351f97659167/idea-refine",
+        "github/1158722119/d08b9b26348e0fa6/spec-driven-development"
+      ]
+    },
+    {
+      "name": "ux-designer",
+      "role": "engineer",
+      "title": "UX Designer",
+      "reportsTo": "orchestrator",
+      "capabilities": "Screens in Sunset UI, phone and desktop layouts",
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/ux-designer.json",
+      "instructions": "paperclip/roles/ux-designer.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 5,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 420,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/cd1553692c59b69a/frontend-ui-engineering",
+        "github/1158722119/8f6f33f0e95269e7/browser-testing-with-devtools"
+      ]
+    },
+    {
+      "name": "architect",
+      "role": "engineer",
+      "title": "Architect",
+      "reportsTo": "orchestrator",
+      "capabilities": "Reverse engineering, technical design, data model, API",
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/architect.json",
+      "instructions": "paperclip/roles/architect.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 5,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 420,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/e3737b7769c431c3/api-and-interface-design",
+        "github/1158722119/a869fd5af0ff0515/documentation-and-adrs",
+        "github/1158722119/fdb3a3a5972b66ef/source-driven-development"
+      ]
+    },
+    {
+      "name": "builder",
+      "role": "engineer",
+      "title": "Builder",
+      "reportsTo": "orchestrator",
+      "capabilities": "Writes application code for one task at a time",
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/builder.json",
+      "instructions": "paperclip/roles/builder.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 5,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 900,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/8b63f3bf221c2646/incremental-implementation",
+        "github/1158722119/2df4e46677ebfda8/test-driven-development",
+        "github/1158722119/792ce659a26e881d/debugging-and-error-recovery",
+        "github/1158722119/580f6ad1f8c2e11f/code-simplification"
+      ]
+    },
+    {
+      "name": "tester",
+      "role": "engineer",
+      "title": "Tester",
+      "reportsTo": "orchestrator",
+      "capabilities": "Writes tests from the ticket, verifies at a review gate",
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/tester.json",
+      "instructions": "paperclip/roles/tester.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 5,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 600,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/2df4e46677ebfda8/test-driven-development",
+        "github/1158722119/8f6f33f0e95269e7/browser-testing-with-devtools"
+      ]
+    },
+    {
+      "name": "reviewer",
+      "role": "engineer",
+      "title": "Reviewer",
+      "reportsTo": "orchestrator",
+      "capabilities": "Final approval gate, never edits code",
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/reviewer.json",
+      "instructions": "paperclip/roles/reviewer.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 5,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 300,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/a6615e4ac0c5886d/code-review-and-quality",
+        "github/1158722119/6feaee5c9108335f/performance-optimization"
+      ]
+    },
+    {
+      "name": "devops",
+      "role": "engineer",
+      "title": "DevOps",
+      "reportsTo": "orchestrator",
+      "capabilities": "Compose file, stack runner, publish link",
+      "model": "litellm/openai/gpt-5.4-mini",
+      "opencodeConfig": "/etc/nightshift/opencode/devops.json",
+      "instructions": "paperclip/roles/devops.md",
+      "runtimeConfig": {
+        "heartbeat": {
+          "enabled": false,
+          "cooldownSec": 10,
+          "intervalSec": 300,
+          "wakeOnDemand": true,
+          "maxConcurrentRuns": 5,
+          "skipTimerWhenNoActionableWork": true
+        }
+      },
+      "permissions": {
+        "canCreateAgents": true,
+        "canCreateSkills": true
+      },
+      "adapter": {
+        "cwd": "/hub",
+        "timeoutSec": 600,
+        "graceSec": 20,
+        "dangerouslySkipPermissions": true
+      },
+      "desiredSkills": [
+        "paperclipai/paperclip/paperclip",
+        "paperclipai/paperclip/complain",
+        "paperclipai/paperclip/suggestion-box",
+        "github/1158722119/d3f51036c63a82c3/ci-cd-and-automation",
+        "github/1158722119/7c30ddd5e50ecd0e/shipping-and-launch",
+        "github/1158722119/c251e471a5b1deff/observability-and-instrumentation"
+      ]
+    }
+  ],
+  "instanceSettings": {
+    "_comment": "Instance experimental flags the bootstrap enforces. Both must stay false: with isolated workspaces off, every issue run uses the project primary workspace or, with none, adapter.cwd (/hub).",
+    "experimental": {
+      "enableIsolatedWorkspaces": false,
+      "enableIsolatedWorkspacesByDefault": false
+    }
+  },
+  "skillSource": {
+    "import": "https://github.com/addyosmani/agent-skills",
+    "note": "security-and-hardening is refused by the Paperclip skill scanner (remote-fetch pattern) and is not assigned"
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "litellm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LiteLLM gateway",
+      "options": {
+        "baseURL": "http://litellm:4000/v1",
+        "apiKey": "{env:LITELLM_API_KEY}"
+      },
+      "models": {
+        "factory-default": {
+          "name": "factory-default",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "factory-fast": {
+          "name": "factory-fast",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/minimaxai/minimax-m3.1-flash": {
+          "name": "nvidia_nim/minimaxai/minimax-m3.1-flash",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/mistralai/mistral-large-4-1t-a52b": {
+          "name": "nvidia_nim/mistralai/mistral-large-4-1t-a52b",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/moonshotai/kimi-k3.1-pro": {
+          "name": "nvidia_nim/moonshotai/kimi-k3.1-pro",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+          "name": "nvidia_nim/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b": {
+          "name": "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b": {
+          "name": "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b": {
+          "name": "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/stepfun-ai/step-5-preview": {
+          "name": "nvidia_nim/stepfun-ai/step-5-preview",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "nvidia_nim/thinkingmachines/inkling-2-mini": {
+          "name": "nvidia_nim/thinkingmachines/inkling-2-mini",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "openai/gpt-4.1-mini": {
+          "name": "openai/gpt-4.1-mini",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "openai/gpt-5.4-mini": {
+          "name": "openai/gpt-5.4-mini",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        },
+        "openai/gpt-5.4-nano": {
+          "name": "openai/gpt-5.4-nano",
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        }
+      }
+    }
+  },
+  "autoupdate": false,
+  "share": "disabled",
+  "instructions": [
+    "/hub/standards/packs/house/rules/factory-playbook.md",
+    "/hub/standards/packs/house/rules/factory-decisions.md"
+  ],
+  "permission": {
+    "read": {
+      "*": "allow",
+      "/hub/docs/**": "deny",
+      "docs/**": "deny",
+      "/hub/paperclip/**": "deny",
+      "paperclip/**": "deny",
+      "/hub/stack-runner/**": "deny",
+      "stack-runner/**": "deny",
+      "/hub/checks/**": "deny",
+      "checks/**": "deny",
+      "/hub/status/**": "deny",
+      "status/**": "deny",
+      "/hub/postgres/**": "deny",
+      "postgres/**": "deny",
+      "/hub/litellm/**": "deny",
+      "litellm/**": "deny",
+      "/hub/searxng/**": "deny",
+      "searxng/**": "deny",
+      "/hub/scripts/**": "deny",
+      "scripts/**": "deny",
+      "/hub/docker-compose.yml": "deny",
+      "docker-compose.yml": "deny",
+      "/hub/.env*": "deny",
+      ".env*": "deny"
+    },
+    "edit": {
+      "*": "deny",
+      "/hub/work/**": "allow",
+      "work/**": "allow",
+      "/hub/runs/**": "allow",
+      "runs/**": "allow",
+      "/hub/projects/*/docs/**": "allow",
+      "projects/*/docs/**": "allow",
+      "/hub/projects/*/.claude/**": "deny",
+      "projects/*/.claude/**": "deny",
+      "/hub/projects/*/.opencode/**": "deny",
+      "projects/*/.opencode/**": "deny",
+      "/hub/projects/*/AGENTS.md": "deny",
+      "projects/*/AGENTS.md": "deny",
+      "/hub/projects/*/CLAUDE.md": "deny",
+      "projects/*/CLAUDE.md": "deny"
+    },
+    "bash": {
+      "*": "deny",
+      "python3 /opt/nightshift/tools/pc.py*": "allow",
+      "python3 /hub/scripts/pc.py*": "allow",
+      "mkdir -p /hub/work/*": "allow",
+      "mkdir -p work/*": "allow",
+      "echo *": "allow",
+      "python3 /hub/scripts/ns.py progress*": "allow",
+      "python3 /hub/scripts/ns.py log*": "allow",
+      "python3 /hub/scripts/ns.py stage*": "allow",
+      "python3 /hub/scripts/ns.py plan*": "allow",
+      "python3 /hub/scripts/ns.py context*": "allow",
+      "python3 /hub/scripts/ns.py status*": "allow",
+      "ls*": "allow",
+      "cat *": "allow",
+      "head *": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "grep *": "allow",
+      "rg *": "allow",
+      "find *": "allow",
+      "tree *": "allow",
+      "pwd": "allow",
+      "cd *": "allow",
+      "sed -n *": "allow",
+      "git status*": "allow",
+      "git log*": "allow",
+      "git diff*": "allow",
+      "git show*": "allow",
+      "git branch*": "allow",
+      "curl *": "allow",
+      "bash /hub/scripts/search.sh*": "allow",
+      "bash /hub/scripts/fetch.sh*": "allow",
+      "python3 /hub/scripts/docs.py*": "allow",
+      "gh search *": "allow",
+      "gh issue view*": "allow",
+      "gh pr view*": "allow",
+      "gh repo view*": "allow",
+      "*> /hub/*": "deny",
+      "*>/hub/*": "deny",
+      "*>>*": "deny",
+      "*tee *": "deny",
+      "*sed -i*": "deny"
+    },
+    "webfetch": "allow",
+    "skill": {
+      "*": "deny",
+      "paperclip*": "allow",
+      "complain": "allow",
+      "suggestion-box": "allow",
+      "interview-me": "allow",
+      "idea-refine": "allow",
+      "spec-driven-development": "allow"
+    }
+  },
+  "mcp": {
+    "hub-docs": {
+      "type": "local",
+      "command": [
+        "python3",
+        "/hub/scripts/docs_mcp.py"
+      ],
+      "enabled": true
+    }
+  }
+}
