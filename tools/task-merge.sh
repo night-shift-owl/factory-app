@@ -8,7 +8,11 @@ project="${1:?usage: task-merge.sh <project> <COD-n>}"; issue="${2:?issue id}"
 source "$(dirname "$0")/git2.sh"
 nb=$(branch_of "$project" "$issue")
 hb=$(gh_ rev-parse --abbrev-ref HEAD)
-[ "$hb" = "$nb" ] || { gh_ show-ref -q --verify "refs/heads/$nb" && gh_ checkout -q "$nb" || { echo "the hub has no branch $nb: run task-branch.sh first"; exit 1; }; }
+onb=yes
+if [ "$hb" != "$nb" ]; then   # try to get back on the task branch; if git refuses, merge the fork anyway and record on the current hub branch
+  if gh_ show-ref -q --verify "refs/heads/$nb" && gh_ checkout -q "$nb" 2>/dev/null; then hb=$nb
+  else onb=no; echo "warning: hub stays on $hb (cannot switch to $nb); the hub record goes on $hb"; fi
+fi
 
 hub_stage; gh_ diff --cached --quiet || gh_ commit -q -m "chore($project): $issue trail before merge"
 
@@ -17,6 +21,7 @@ echo "$out" | grep -v '^RESULT' || true
 psha=$(gp rev-parse --short HEAD); pmain=$(gp rev-parse --abbrev-ref HEAD); ppushed=$(echo "$out" | sed -n 's/.*pushed=\([a-z]*\).*/\1/p')
 
 hub_stage; gh_ diff --cached --quiet || gh_ commit -q -m "chore($project): $issue merged, project main at $psha"
+if [ "$onb" = no ]; then hp=$(push_branch gh_); echo "RESULT merged=yes branch=$nb project=$pmain@$psha pushed=$ppushed hub=$hb@$(gh_ rev-parse --short HEAD) pushed=$hp (hub branch not merged: recorded on $hb)"; exit 0; fi
 hm=$(main_of gh_)
 gh_ ${AUTH[@]+"${AUTH[@]}"} fetch -q origin "$hm" 2>/dev/null || true
 gh_ checkout -q "$hm"
