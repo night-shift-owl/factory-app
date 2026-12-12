@@ -113,11 +113,12 @@ def render(row, logfile):
 
 def main():
     if not BASE.exists(): print("harvest: no run logs at " + str(BASE)); return
-    projects = {}
+    projects, by_issue = {}, {}
     for pj in RUNS.glob("*/project.json"):
         try: d = json.loads(pj.read_text())
         except Exception: continue
-        if d.get("paperclip_project_id"): projects[d["paperclip_project_id"]] = pj.parent.name
+        if d.get("paperclip_project_id") not in (None, "", "null"): projects[d["paperclip_project_id"]] = pj.parent.name
+        for i in d.get("issues") or []: by_issue[i] = pj.parent.name   # COD-n listed by fork-project / task-branch
     rows = psql("select r.id, coalesce(a.name,''), r.status, to_char(r.started_at,'YYYY-MM-DD\"T\"HH24:MI:SS'), "
                 "coalesce(to_char(r.finished_at,'YYYY-MM-DD\"T\"HH24:MI:SS'),''), r.log_ref, coalesce(i.project_id::text,''), "
                 "coalesce(i.identifier,''), replace(coalesce(i.title,''),E'\\t',' '), coalesce(a.adapter_config->>'model',''), "
@@ -129,7 +130,7 @@ def main():
         rid, agent, status, started, finished, ref, pid, ident, title, model, err = (row + [""] * 11)[:11]
         f = BASE / ref
         if not f.exists(): continue
-        proj = projects.get(pid, "_unassigned")
+        proj = projects.get(pid) or by_issue.get(ident) or "_unassigned"
         out = RUNS / proj / "transcripts" / f"{started[:10]}-{agent or 'agent'}-{rid[:8]}.md"
         done = status in ("succeeded", "failed", "cancelled", "timed_out")
         if done and out.exists() and out.stat().st_mtime >= f.stat().st_mtime and "- run id:" in out.read_text(errors="replace")[:600]: continue
