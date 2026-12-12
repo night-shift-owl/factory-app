@@ -32,7 +32,7 @@
       "title": "Orchestrator",
       "reportsTo": null,
       "capabilities": null,
-      "model": "litellm/nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+      "model": "litellm/openrouter/deepseek/deepseek-v4.1-flash-1017",
       "opencodeConfig": "/etc/nightshift/opencode/orchestrator.json",
       "instructions": "paperclip/agent-instructions.md",
       "runtimeConfig": {
@@ -145,7 +145,7 @@
       "title": "Architect",
       "reportsTo": "orchestrator",
       "capabilities": "Reverse engineering, technical design, data model, API",
-      "model": "litellm/nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+      "model": "litellm/openrouter/deepseek/deepseek-v4.1-flash-1017",
       "opencodeConfig": "/etc/nightshift/opencode/architect.json",
       "instructions": "paperclip/roles/architect.md",
       "runtimeConfig": {
@@ -183,7 +183,7 @@
       "title": "Builder",
       "reportsTo": "orchestrator",
       "capabilities": "Writes application code for one task at a time",
-      "model": "litellm/nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+      "model": "litellm/openrouter/deepseek/deepseek-v4.1-flash-1017",
       "opencodeConfig": "/etc/nightshift/opencode/builder.json",
       "instructions": "paperclip/roles/builder.md",
       "runtimeConfig": {
@@ -222,7 +222,7 @@
       "title": "Tester",
       "reportsTo": "orchestrator",
       "capabilities": "Writes tests from the ticket, verifies at a review gate",
-      "model": "litellm/nvidia_nim/minimaxai/minimax-m3.1-flash",
+      "model": "litellm/openrouter/deepseek/deepseek-v4.1-flash-1017",
       "opencodeConfig": "/etc/nightshift/opencode/tester.json",
       "instructions": "paperclip/roles/tester.md",
       "runtimeConfig": {
@@ -296,7 +296,7 @@
       "title": "DevOps",
       "reportsTo": "orchestrator",
       "capabilities": "Compose file, stack runner, publish link",
-      "model": "litellm/nvidia_nim/minimaxai/minimax-m3.1-flash",
+      "model": "litellm/openrouter/deepseek/deepseek-v4.1-flash-1017",
       "opencodeConfig": "/etc/nightshift/opencode/devops.json",
       "instructions": "paperclip/roles/devops.md",
       "runtimeConfig": {

@@ -5,15 +5,15 @@ Every model is free or open-weight (buildathon rule: no Claude or other closed m
 
 ## Who uses what
 
-The main models are NVIDIA NIM free models, through the LiteLLM credential `nvidia-nim`.
+Fastest open models first (measured 12 Dec 2026 on a real tester task, 1,500 tokens out: deepseek-v4.1-flash about 250 tok/s, nemotron-3.5-super-vl about 156, minimax-m3.1-flash about 57, nemotron-3-ultra about 34).
 
 | Agent | Model | Run timeout |
 |---|---|---|
-| orchestrator | `nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b` | 300 s |
-| architect | `nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b` | 420 s |
-| builder | `nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b` | 900 s |
-| tester | `nvidia_nim/minimaxai/minimax-m3.1-flash` | 600 s |
-| devops | `nvidia_nim/minimaxai/minimax-m3.1-flash` | 600 s |
+| orchestrator | `openrouter/deepseek/deepseek-v4.1-flash-1017` | 300 s |
+| architect | `openrouter/deepseek/deepseek-v4.1-flash-1017` | 420 s |
+| builder | `openrouter/deepseek/deepseek-v4.1-flash-1017` | 900 s |
+| tester | `openrouter/deepseek/deepseek-v4.1-flash-1017` | 600 s |
+| devops | `openrouter/deepseek/deepseek-v4.1-flash-1017` | 600 s |
 | reviewer | `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b` | 300 s |
 | product-manager | `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b` | 420 s |
 | ux-designer | `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b` | 420 s |

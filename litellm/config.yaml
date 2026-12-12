@@ -32,7 +32,7 @@ router_settings:
     - "nvidia_nim/moonshotai/kimi-k3.1-pro": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "openrouter/deepseek/deepseek-v4.1-flash-1017"]
     - "nvidia_nim/stepfun-ai/step-5-preview": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "openrouter/deepseek/deepseek-v4.1-flash-1017"]
     - "nvidia_nim/mistralai/mistral-large-4-1t-a52b": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "openrouter/deepseek/deepseek-v4.1-flash-1017"]
-    - "openrouter/deepseek/deepseek-v4.1-flash-1017": ["nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "openrouter/z-ai/glm-5.3-flash", "openrouter/minimax/minimax-m3.1-flash"]
+    - "openrouter/deepseek/deepseek-v4.1-flash-1017": ["openrouter/z-ai/glm-5.3-flash", "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b", "openrouter/minimax/minimax-m3.1-flash", "nvidia_nim/minimaxai/minimax-m3.1-flash"]
     - "openrouter/z-ai/glm-5.3-flash": ["nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b", "openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/minimax/minimax-m3.1-flash"]
     - "openrouter/minimax/minimax-m3.1-flash": ["nvidia_nim/minimaxai/minimax-m3.1-flash", "openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/z-ai/glm-5.3-flash"]
 
