@@ -187,25 +187,6 @@ services:
       - ${HUB_DIR:-../factory-hub}/projects:/projects:ro
     networks: [default]
 
-  hub-sync:                             # commits and pushes what the factory writes into the hub after the agents' own commits
-    build: ./status                     # (transcripts, run trail, Floor events, project pointers): tools/hub_sync.sh, every 2 min, never during a run
-    restart: unless-stopped
-    command: ["sh", "/opt/nightshift/tools/hub_sync.sh"]
-    environment:
-      GITHUB_PAT: ${GITHUB_PAT:-}
-      GIT_BOT_NAME: ${GIT_BOT_NAME:-}
-      GIT_BOT_EMAIL: ${GIT_BOT_EMAIL:-}
-      PGHOST: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      HUB_SYNC_INTERVAL: ${HUB_SYNC_INTERVAL:-120}
-    volumes:
-      - ${HUB_DIR:-../factory-hub}:/hub
-      - ./tools:/opt/nightshift/tools:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks: [default]
-
   floor-reporter:                       # Factory Floor (buildathon big screen): pipeline at a new task, heartbeat every 60 s, done after the merge
     build: ./status                     # a plain timer process, never an agent; see tools/floor.py and README.md
     restart: unless-stopped

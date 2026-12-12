@@ -20,6 +20,7 @@ out=$(bash "$HUB/scripts/task-merge.sh" "$project" "$issue" 2>&1) || { echo "$ou
 echo "$out" | grep -v '^RESULT' || true
 psha=$(gp rev-parse --short HEAD); pmain=$(gp rev-parse --abbrev-ref HEAD); ppushed=$(echo "$out" | sed -n 's/.*pushed=\([a-z]*\).*/\1/p')
 
+python3 "$HUB/scripts/ns.py" report "$project" >/dev/null 2>&1 || true   # the final run report goes into the same hub commit
 hub_stage; gh_ diff --cached --quiet || gh_ commit -q -m "chore($project): $issue merged, project main at $psha"
 if [ "$onb" = no ]; then hp=$(push_branch gh_); echo "RESULT merged=yes branch=$nb project=$pmain@$psha pushed=$ppushed hub=$hb@$(gh_ rev-parse --short HEAD) pushed=$hp (hub branch not merged: recorded on $hb)"; exit 0; fi
 hm=$(main_of gh_)

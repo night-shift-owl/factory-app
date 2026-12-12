@@ -19,5 +19,5 @@ push_branch() {   # push the current branch of a repo; prints yes/no
   if [ -n "$tok" ] && "$1" ${AUTH[@]+"${AUTH[@]}"} push -q origin "$b" >/tmp/push.out 2>&1; then echo yes; else echo "no ($(tail -1 /tmp/push.out 2>/dev/null))"; fi
 }
 hub_stage() {   # what the hub records for a project: its pointer, notes and run trail (never .env, never other projects' files)
-  gh_ add -A -- "projects/$project" "work/$project" "runs/$project" .gitmodules 2>/dev/null || true
+  gh_ add -A -- "projects/$project" "work/$project" "runs/$project" .gitmodules runs/_floor/events.jsonl runs/_unassigned 2>/dev/null || true
 }
