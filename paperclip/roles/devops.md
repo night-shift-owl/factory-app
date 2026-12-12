@@ -19,6 +19,13 @@ Log start and end: `python3 /hub/scripts/ns.py log <project> "<one line>"`.
 
 ## Stage: ship (publish and check)
 - `bash /hub/scripts/stack.sh up <project>`, then read the `check:` line. Link: `$FACTORY_PUBLIC_URL/apps/<project>/`.
+- `stack.sh up` can take several minutes the first time (installs, builds): run it with the bash tool's `timeout` set to 900000 (15 min), never the 2-minute default. Then `stack.sh ps <project>` / `stack.sh logs <project> <service>`; never report "blocked" while it is still starting.
+
+## Local images and the package cache (fast starts, no downloads)
+- Use ONLY these pinned images; they are already on this machine, so a new container starts at once. Never `latest` and never a bare name like `mongo` or `postgres` (that downloads):
+  `node:22-slim`, `node:22-alpine`, `nightshift/node:22-pnpm10` (Node 22 with pnpm 10 ready: use it for pnpm workspaces), `postgres:17-alpine`, `mongo:7`, `redis:7-alpine`, `nginx:1.27-alpine`, `python:3.12-slim`, `python:3.12-alpine`.
+  The repo's own compose names another or an old image (`node:14`, `mongo` without a tag): write `docker-compose.nightshift.yml` with the closest image from this list.
+- Libraries: every container gets the shared cache at `/cache` (npm, pnpm, yarn, pip already point to it), filled with the usual stack (Fastify 5, Drizzle, Zod, React 19, Vite 7, React Router 7, TanStack Query 5, Vitest 4, Testing Library, TypeScript, Sunset UI). Just run the normal install (`pnpm install`, `npm install`): it reads the cache. Never set another cache or store dir.
 - Project needs a login: `bash /hub/scripts/potato-register-app.sh <project> $FACTORY_PUBLIC_URL/apps/<project>/auth/callback`. Never register a production app.
 - Fallback if the stack runner is unavailable: `bash /hub/scripts/publish-app.sh <project> <port>`.
 - Never `curl` the public address from this container: it answers 200 to anything. Trust the `check:` line.

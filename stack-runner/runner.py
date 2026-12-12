@@ -91,9 +91,14 @@ def override(name, cfg, web):
         if not s.get("mem_limit"): lines.append("    mem_limit: 1g")
         if not s.get("pids_limit"): lines.append("    pids_limit: 512")
         lines.append(f"    labels: {{nightshift.project: {name}}}")
+        # One package cache for every project (npm, pnpm, yarn, pip): libraries downloaded once are reused by every new container.
+        lines += ["    volumes:", "      - nightshift-pkg-cache:/cache",
+                  "    environment:", "      npm_config_cache: /cache/npm", "      npm_config_store_dir: /cache/pnpm-store",
+                  "      npm_config_prefer_offline: 'true'", "      YARN_CACHE_FOLDER: /cache/yarn", "      PIP_CACHE_DIR: /cache/pip"]
         if svc == web:
             lines += ["    networks:", "      default: {}", "      nightshift-apps:", f"        aliases: [{name}-web]"]
-    lines += ["networks:", "  nightshift-apps:", "    external: true", "    name: nightshift-apps"]
+    lines += ["networks:", "  nightshift-apps:", "    external: true", "    name: nightshift-apps",
+              "volumes:", "  nightshift-pkg-cache:", "    external: true", "    name: nightshift-pkg-cache"]
     f = tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False); f.write("\n".join(lines) + "\n"); f.close()
     return f.name
 
@@ -125,6 +130,7 @@ def act(name, action, body):
     if action == "validate":
         return 200, "ok: the compose file passes the checks"
     if action in ("up", "restart"):
+        sh(["docker", "volume", "create", "nightshift-pkg-cache"], timeout=30)   # the shared package cache (no-op when it exists)
         ov = override(name, cfg, web)
         base += ["-f", ov]
         if action == "restart": sh(base + ["down"], cwd=pdir, timeout=300)
